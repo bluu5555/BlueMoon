@@ -185,12 +185,29 @@ document.getElementById('save').addEventListener('click',()=>{
   bar();
 });
 app.addEventListener('input',e=>{if(ui.owner&&(e.target.dataset.i!==undefined||e.target.dataset.n!==undefined))saveDraft()});
-if(location.hash==='#admin'){
+const PW_HASH='97b2df85b9cd4686f08a7b81d835c10bbfe5b4e16af9b668f2c161e4fbca99f5';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function enterAdmin(){
   ui.owner=true;
   try{const d=JSON.parse(localStorage.getItem(DRAFT)||'null');
     if(d&&(d.v||0)>(S.v||0)){Object.assign(S,d);ui.dirty=true;ui.msg='저장 안 한 변경사항이 있어요 (이 기기에 임시저장됨)'}}catch(e){}
+  render();
 }
-render();
+function showLogin(){
+  document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">관리자 확인</div><div class="card"><div class="set"><input type="password" inputmode="numeric" id="pw" placeholder="암호 입력" autocomplete="off"></div><div class="hint" id="pwerr" style="color:var(--no)"></div><div style="display:flex;gap:8px;margin-top:10px"><button id="pwok" style="flex:1;background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700">확인</button><button id="pwview" style="flex:1;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:11px;font:inherit">보기만 하기</button></div></div>';
+  const go=async()=>{
+    let ok=false;try{ok=(await sha(document.getElementById('pw').value.trim()))===PW_HASH}catch(e){}
+    if(ok){try{sessionStorage.setItem('bm-auth','1')}catch(e){}enterAdmin()}
+    else{document.getElementById('pwerr').textContent='암호가 맞지 않아요.'}
+  };
+  document.getElementById('pwok').onclick=go;
+  document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  document.getElementById('pwview').onclick=()=>{location.hash='';};
+}
+if(location.hash==='#admin'){
+  let a=false;try{a=sessionStorage.getItem('bm-auth')==='1'}catch(e){}
+  if(a)enterAdmin();else showLogin();
+}else render();
 window.addEventListener('hashchange',()=>location.reload());
 </script>
 </body>
