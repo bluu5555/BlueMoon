@@ -53,6 +53,9 @@ td.low{color:var(--no)}
 .set{display:flex;align-items:center;gap:8px;margin:6px 0}
 .set span{width:24px;color:var(--sub);text-align:right}
 .set input{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px;font:inherit}
+.gset{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gset input,.set select{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px;font:inherit;min-width:0}
+.set select{width:92px;flex:none}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none;align-items:center;gap:10px;max-width:640px;margin:0 auto}
 #bar.show{display:flex}
 #bar span{flex:1;font-size:13px;color:var(--sub)}
@@ -66,6 +69,10 @@ td.low{color:var(--no)}
 <script id="app-script">
 const MAX=20,DAILY=5000,WEEKLY=30000,WD=['월','화','수','목','금','토','일'];
 const S=JSON.parse(document.getElementById('data').textContent);
+if(!S.gnames)S.gnames=['1조','2조'];
+S.gnames=[S.gnames[0]||'1조',S.gnames[1]||'2조'];
+if(!S.assign)S.assign=Array(MAX).fill(-1);
+S.assign=S.assign.map(g=>g===0||g===1?g:-1);
 const ui={tab:'day',date:null,rank:'week',owner:false,dirty:false,busy:false,msg:''};
 try{const s=JSON.parse(sessionStorage.getItem('bm-ui')||'{}');if(s.tab)ui.tab=s.tab;if(s.date)ui.date=s.date;if(s.rank)ui.rank=s.rank}catch(e){}
 const pad=n=>String(n).padStart(2,'0');
@@ -122,15 +129,39 @@ function viewRank(){
     (ui.rank!='all'?dateNav(ui.rank=='week'?7:1).split('<div class="nav"><input')[0]:'');
 }
 function viewSet(){
-  let h='<div class="card"><div class="sum"><span>인원 이름 (최대 '+MAX+'명)</span></div>';
-  for(let i=0;i<MAX;i++)h+='<div class="set"><span>'+(i+1)+'</span><input maxlength="12" data-n="'+i+'" value="'+esc(S.names[i])+'" placeholder="이름 입력"></div>';
+  let h='<div class="card"><div class="sum"><span>조 이름 (2개)</span></div><div class="gset">';
+  for(let g=0;g<2;g++)h+='<input maxlength="8" data-g="'+g+'" value="'+esc(S.gnames[g]||'')+'" placeholder="조 '+(g+1)+'">';
+  h+='</div><div class="hint">이름을 바꾸고 칸 밖을 누르면 아래 선택지에 반영돼요.</div></div>';
+  h+='<div class="card"><div class="sum"><span>인원 이름 · 소속 조 (최대 '+MAX+'명)</span></div>';
+  for(let i=0;i<MAX;i++){
+    const opts='<option value="-1">미배정</option>'+S.gnames.map((n,g)=>n.trim()?'<option value="'+g+'"'+(S.assign[i]===g?' selected':'')+'>'+esc(n)+'</option>':'').join('');
+    h+='<div class="set"><span>'+(i+1)+'</span><input maxlength="12" data-n="'+i+'" value="'+esc(S.names[i])+'" placeholder="이름 입력"><select data-s="'+i+'">'+opts+'</select></div>';
+  }
   return h+'<div class="hint">이름을 비워두면 목록에서 숨겨져요. 변경 후 아래 저장 버튼을 눌러주세요.</div></div>';
+}
+function viewGroup(){
+  const m=members();
+  if(!m.length)return emptyMsg();
+  const ws=wStart(parse(ui.date));
+  const w=m.map(([n,i])=>({n:n,t:wSum(ws,i),g:S.assign[i]}));
+  let h=dateNav(7);
+  const used=S.gnames.map((n,g)=>[n.trim(),g]).filter(x=>x[0]);
+  const block=(title,list)=>{
+    const tot=list.reduce((a,x)=>a+x.t,0),ok=list.filter(x=>x.t>=WEEKLY).length;
+    list.sort((a,b)=>b.t-a.t);
+    return '<div class="card"><div class="sum"><span>'+esc(title)+' ('+list.length+'명)</span><span>합계 '+fmt(tot)+' · 달성 '+ok+'/'+list.length+'</span></div>'+
+      list.map(x=>'<div class="row"><div class="nm">'+esc(x.n)+'</div><span class="num">'+fmt(x.t)+'</span><span class="chip '+(x.t>=WEEKLY?'ok':'no')+'">'+(x.t>=WEEKLY?'달성':'미달')+'</span></div>').join('')+'</div>';
+  };
+  used.forEach(u=>{const l=w.filter(x=>x.g===u[1]);if(l.length)h+=block(u[0],l)});
+  const un=w.filter(x=>!used.some(u=>u[1]===x.g));
+  if(un.length)h+=block('미배정',un);
+  return h+'<div class="hint">주간 공헌도 기준 · 조 편성은 설정 탭에서 해요</div>';
 }
 function emptyMsg(){return '<div class="card empty">'+(ui.owner?'설정 탭에서 인원 이름을 먼저 입력해주세요.':'아직 등록된 인원이 없어요.')+'</div>'}
 function render(){
   persist();
-  const tabs=[['day','일일'],['week','주간'],['rank','순위']];if(ui.owner)tabs.push(['set','설정']);
-  const v=ui.tab=='day'?viewDay():ui.tab=='week'?viewWeek():ui.tab=='rank'?viewRank():viewSet();
+  const tabs=[['day','일일'],['week','주간'],['group','조'],['rank','순위']];if(ui.owner)tabs.push(['set','설정']);
+  const v=ui.tab=='day'?viewDay():ui.tab=='week'?viewWeek():ui.tab=='group'?viewGroup():ui.tab=='rank'?viewRank():viewSet();
   document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">'+(ui.owner?'관리자 모드 · 입력 후 아래 저장(다운로드) → 다시 업로드':'보기 전용')+'</div>'+
    '<div class="tabs">'+tabs.map(t=>'<button data-t="'+t[0]+'" class="'+(ui.tab==t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+v;
   bar();
@@ -143,7 +174,7 @@ function bar(){
 }
 function shift(dir){
   const d=parse(ui.date);
-  ui.date=key(addD(d,dir*(ui.tab=='week'||(ui.tab=='rank'&&ui.rank=='week')?7:1)));
+  ui.date=key(addD(d,dir*(ui.tab=='week'||ui.tab=='group'||(ui.tab=='rank'&&ui.rank=='week')?7:1)));
 }
 const app=document.getElementById('app');
 app.addEventListener('click',e=>{
@@ -174,6 +205,11 @@ function buildDoc(){
 }
 const DRAFT='bm-draft';
 function saveDraft(){try{S.v=Date.now();localStorage.setItem(DRAFT,JSON.stringify(S))}catch(e){}}
+app.addEventListener('change',e=>{
+  const t=e.target;if(!ui.owner)return;
+  if(t.dataset.s!==undefined){S.assign[+t.dataset.s]=parseInt(t.value,10);ui.dirty=true;ui.msg='';saveDraft();bar()}
+  else if(t.dataset.g!==undefined){S.gnames[+t.dataset.g]=t.value;ui.dirty=true;ui.msg='';saveDraft();render()}
+});
 document.getElementById('save').addEventListener('click',()=>{
   try{
     saveDraft();
