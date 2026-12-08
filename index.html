@@ -25,6 +25,7 @@ h1{font-size:20px;margin:18px 0 2px}
 .nm{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .val{width:100px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:8px;font:inherit}
 .num{font-variant-numeric:tabular-nums;font-weight:700}
+.rn{display:inline-block;width:24px;text-align:center;color:var(--sub);font-weight:700;flex:none}
 .chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;min-width:44px;text-align:center}
 .chip.ok{background:#2c5650;color:var(--ok)}
 .chip.no{background:#5a3a4a;color:var(--no)}
@@ -82,7 +83,7 @@ th:first-child,td:first-child,#bar{background:var(--solid)}
 <body>
 <div id="app"></div>
 <div id="bar"><span id="barmsg"></span><button id="save">저장(다운로드)</button></div>
-<script type="application/json" id="data">{"names":["블루벨","다댜","디디딩","바나나킥","혜얌","소다","핵주먹","노릇","메아리","걍살자","미mi","복땡","잔비천","헤이","포테이토","바라밤","죠이","쓰s","딘동",""],"days":{"2026-12-08":[34360,0,0,10625,43777,0,13135,0,0,0,14664,0,0,62929,0,5000,35500,19900,10000,0]},"v":1796716722473,"gnames":["1조","2조"],"assign":[-1,1,1,0,0,1,0,1,1,1,0,1,1,0,0,0,0,0,0,-1],"anchor":"2026-12-07","wk":{"2026-12-07":0}}</script>
+<script type="application/json" id="data">{"names":["블루벨","다댜","디디딩","바나나킥","혜얌","소다","핵주먹","노릇","메아리","걍살자","미mi","복땡","잔비천","헤이","포테이토","바라밤","죠이","쓰s","딘동",""],"days":{"2026-12-07":[34360,0,0,10625,43777,0,13135,0,0,0,14664,0,0,62929,0,5000,35500,19900,10000,0]},"v":1796716427195,"gnames":["1조","2조"],"assign":[-1,1,1,0,0,1,0,1,1,1,0,1,1,0,1,0,0,0,0,-1],"anchor":"2026-12-07","wk":{}}</script>
 <script id="app-script">
 const MAX=20,DAILY=5000,WEEKLY=30000,WD=['월','화','수','목','금','토','일'];
 const S=JSON.parse(document.getElementById('data').textContent);
@@ -119,17 +120,17 @@ function viewDay(){
   const m=roster(wStart(parse(ui.date)));
   if(!m.length)return emptyMsg();
   let ok=0,sum=0;
-  const rows=m.map(([n,i])=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
+  const rows=m.slice().sort((a,b)=>get(ui.date,b[1])-get(ui.date,a[1])).map(([n,i],r)=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
     const inp=ui.owner?'<input class="val" inputmode="numeric" data-i="'+i+'" value="'+(v||'')+'" placeholder="0">':'<span class="num">'+fmt(v)+'</span>';
-    return '<div class="row"><div class="nm">'+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
+    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
   return dateNav(1)+'<div class="cut">🎯 일일 공헌도컷 '+fmt(DAILY)+'</div><div class="card"><div class="sum"><span id="sm1">통과 '+ok+' / '+m.length+'명</span><span id="sm2">합계 '+fmt(sum)+'</span></div>'+rows+'<div class="hint">일일 최소 공헌도컷 '+fmt(DAILY)+' · 오전 5시 리셋, 다음날 자정 기준으로 체크</div></div>';
 }
 function viewWeek(){
   const ws=wStart(parse(ui.date)),m=roster(ws);
   if(!m.length)return emptyMsg();
   const head='<tr><th>이름</th>'+WD.map(w=>'<th>'+w+'</th>').join('')+'<th>합계</th><th></th></tr>';
-  const body=m.map(([n,i])=>{let t=0;const cells=[];for(let j=0;j<7;j++){const v=get(key(addD(ws,j)),i);t+=v;cells.push('<td class="'+(v<DAILY?'low':'')+'">'+(v?fmt(v):'-')+'</td>')}
-    const g=t>=WEEKLY;return '<tr><td>'+esc(n)+'</td>'+cells.join('')+'<td class="num">'+fmt(t)+'</td><td><span class="chip '+(g?'ok':'no')+'">'+(g?'통과':'미달')+'</span></td></tr>'}).join('');
+  const body=m.map(([n,i])=>[n,i,wSum(ws,i)]).sort((a,b)=>b[2]-a[2]).map(([n,i],r)=>{let t=0;const cells=[];for(let j=0;j<7;j++){const v=get(key(addD(ws,j)),i);t+=v;cells.push('<td class="'+(v<DAILY?'low':'')+'">'+(v?fmt(v):'-')+'</td>')}
+    const g=t>=WEEKLY;return '<tr><td><span class="rn">'+(r+1)+'</span>'+esc(n)+'</td>'+cells.join('')+'<td class="num">'+fmt(t)+'</td><td><span class="chip '+(g?'ok':'no')+'">'+(g?'통과':'미달')+'</span></td></tr>'}).join('');
   return dateNav(7)+'<div class="cut">🎯 주간 공헌도컷 '+fmt(WEEKLY)+'</div><div class="card scroll"><table>'+head+body+'</table></div><div class="hint">주간 최소 공헌도컷 '+fmt(WEEKLY)+' · 빨간 숫자는 일일 컷 미달 · 월요일 오전 12시 기준</div>';
 }
 function viewRank(){
@@ -196,15 +197,15 @@ function render(){
   persist();
   const tabs=[['day','일일'],['week','주간'],['group','조'],['rank','순위']];if(ui.owner)tabs.push(['set','설정']);
   const v=ui.tab=='day'?viewDay():ui.tab=='week'?viewWeek():ui.tab=='group'?viewGroup():ui.tab=='rank'?viewRank():viewSet();
-  document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">'+(ui.owner?'관리자 모드 · 입력 후 아래 저장(다운로드) → 다시 업로드':'보기 전용')+'</div>'+
+  document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">'+(ui.owner?(FB.apiKey?'관리자 모드 · 입력 후 아래 저장 버튼':'관리자 모드 · 입력 후 아래 저장(다운로드) → 다시 업로드'):'보기 전용')+'</div>'+
    '<div class="tabs">'+tabs.map(t=>'<button data-t="'+t[0]+'" class="'+(ui.tab==t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+(ui.tab=='set'?'':grpBar())+v;
   bar();
 }
 function bar(){
   const b=document.getElementById('bar');
   b.className=(ui.owner&&(ui.dirty||ui.msg))?'show':'';
-  document.getElementById('barmsg').textContent=ui.msg||(ui.dirty?'변경사항이 있어요. 저장(다운로드) 후 다시 올려주세요':'');
-  document.getElementById('save').disabled=ui.busy;
+  document.getElementById('barmsg').textContent=ui.msg||(ui.dirty?(FB.apiKey?'변경사항이 있어요. 저장을 눌러주세요':'변경사항이 있어요. 저장(다운로드) 후 다시 올려주세요'):'');
+  document.getElementById('save').disabled=ui.busy;document.getElementById('save').textContent=FB.apiKey?'저장':'저장(다운로드)';
 }
 function shift(dir){
   const d=parse(ui.date);
@@ -248,6 +249,7 @@ app.addEventListener('change',e=>{
   else if(t.dataset.anc!==undefined&&t.value){S.anchor=t.value;ui.dirty=true;ui.msg='';saveDraft();render()}
 });
 document.getElementById('save').addEventListener('click',()=>{
+  if(FB.apiKey){fbDo();return}
   try{
     saveDraft();
     const blob=new Blob([buildDoc()],{type:'text/html'});
@@ -272,18 +274,62 @@ app.addEventListener('input',e=>{if(ui.owner&&(e.target.dataset.i!==undefined||e
   t(900,()=>{door.classList.add('open');spill.classList.add('on')});
   t(2500,end);
 })();
+// ===== Firebase 설정 (아래 3개를 채우면 저장 버튼이 바로 반영돼요) =====
+const FB={dbUrl:'https://check-dcdd8-default-rtdb.firebaseio.com',apiKey:'AIzaSyBj9Yw4rGQ4qCvj6trto17D2hsifrGODYs',email:'bery0518@naver.com'};
+const fbBase=()=>FB.dbUrl.replace(/\/$/,'');
+function normRemote(d){
+  const o={};
+  o.names=Array.from({length:MAX},(_,i)=>String((d.names&&d.names[i])||''));
+  o.assign=Array.from({length:MAX},(_,i)=>{const v=d.assign&&d.assign[i];return v===0||v===1?v:-1});
+  o.gnames=[(d.gnames&&d.gnames[0])||'1조',(d.gnames&&d.gnames[1])||'2조'];
+  o.days={};for(const k in (d.days||{})){const a=d.days[k];o.days[k]=Array.from({length:MAX},(_,i)=>+(a&&a[i])||0)}
+  o.wk=d.wk||{};o.anchor=d.anchor||S.anchor;o.v=d.v||0;
+  return o;
+}
+let lastRemote='';
+async function loadRemote(noRender){
+  if(!FB.dbUrl)return;
+  try{
+    const r=await fetch(fbBase()+'/bm.json');if(!r.ok)return;
+    const d=await r.json();if(!d)return;
+    const sig=JSON.stringify(d);if(sig===lastRemote)return;
+    lastRemote=sig;
+    if(ui.owner&&ui.dirty)return;
+    Object.assign(S,normRemote(d));
+    if(!noRender)render();
+  }catch(e){}
+}
+async function fbLogin(pw){
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:FB.email,password:pw,returnSecureToken:true})});
+  const j=await r.json();if(!j.idToken)throw new Error((j.error&&j.error.message)||'login');return j.idToken;
+}
+async function fbSave(){
+  S.v=Date.now();
+  const t=await fbLogin(sessionStorage.getItem('bm-pw')||'');
+  const r=await fetch(fbBase()+'/bm.json?auth='+encodeURIComponent(t),{method:'PUT',body:JSON.stringify(S)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  lastRemote='';
+}
+async function fbDo(){
+  ui.busy=true;ui.msg='저장 중…';bar();
+  try{await fbSave();ui.dirty=false;ui.msg='저장됐어요 ✔ 모두에게 바로 반영돼요';try{localStorage.setItem(DRAFT,JSON.stringify(S))}catch(e){}}
+  catch(e){ui.msg='저장에 실패했어요 ('+(e.message||e)+')'}
+  ui.busy=false;bar();
+}
 const PW_HASH='97b2df85b9cd4686f08a7b81d835c10bbfe5b4e16af9b668f2c161e4fbca99f5';
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
-function enterAdmin(){
-  ui.owner=true;
+async function enterAdmin(){
+  ui.owner=true;if(FB.dbUrl)await loadRemote(true);
   try{const d=JSON.parse(localStorage.getItem(DRAFT)||'null');
     if(d&&(d.v||0)>(S.v||0)){Object.assign(S,d);ui.dirty=true;ui.msg='저장 안 한 변경사항이 있어요 (이 기기에 임시저장됨)'}}catch(e){}
   render();
 }
 function showLogin(){
-  document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">관리자 확인</div><div class="card"><div class="set"><input type="password" inputmode="numeric" id="pw" placeholder="암호 입력" autocomplete="off"></div><div class="hint" id="pwerr" style="color:var(--no)"></div><div style="display:flex;gap:8px;margin-top:10px"><button id="pwok" style="flex:1;background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700">확인</button><button id="pwview" style="flex:1;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:11px;font:inherit">보기만 하기</button></div></div>';
+  document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">관리자 확인</div><div class="card"><div class="set"><input type="password" id="pw" placeholder="암호 입력" autocomplete="off"></div><div class="hint" id="pwerr" style="color:var(--no)"></div><div style="display:flex;gap:8px;margin-top:10px"><button id="pwok" style="flex:1;background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700">확인</button><button id="pwview" style="flex:1;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:11px;font:inherit">보기만 하기</button></div></div>';
   const go=async()=>{
-    let ok=false;try{ok=(await sha(document.getElementById('pw').value.trim()))===PW_HASH}catch(e){}
+    const pw=document.getElementById('pw').value.trim();let ok=false;
+    if(FB.apiKey){try{await fbLogin(pw);ok=true;sessionStorage.setItem('bm-pw',pw)}catch(e){}}
+    else{try{ok=(await sha(pw))===PW_HASH}catch(e){}}
     if(ok){try{sessionStorage.setItem('bm-auth','1')}catch(e){}enterAdmin()}
     else{document.getElementById('pwerr').textContent='암호가 맞지 않아요.'}
   };
@@ -292,9 +338,10 @@ function showLogin(){
   document.getElementById('pwview').onclick=()=>{location.hash='';};
 }
 if(location.hash==='#admin'){
-  let a=false;try{a=sessionStorage.getItem('bm-auth')==='1'}catch(e){}
+  let a=false;try{a=sessionStorage.getItem('bm-auth')==='1'&&(!FB.apiKey||!!sessionStorage.getItem('bm-pw'))}catch(e){}
   if(a)enterAdmin();else showLogin();
-}else render();
+}else{render();loadRemote()}
+if(FB.dbUrl){setInterval(()=>{if(!ui.owner&&!document.hidden)loadRemote()},30000);document.addEventListener('visibilitychange',()=>{if(!ui.owner&&!document.hidden)loadRemote()})}
 window.addEventListener('hashchange',()=>location.reload());
 </script>
 </body>
