@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>블루문 공헌도 체크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap">
+<style>
+:root{--bg:#262d3b;--card:#333c50;--solid:#333c50;--tx:#f3f5ff;--sub:#a9b3ca;--line:#465069;--pri:#7aa2ff;--ok:#4fd8a0;--no:#ff7b86;--bar:#5f78d6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 "Jua","Gaegu","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;padding:0 14px 90px;max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:18px 0 2px}
+.sub{color:var(--sub);font-size:13px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--line);margin-bottom:12px}
+.tabs button{flex:1;border:0;background:none;color:var(--sub);padding:9px 0;border-radius:9px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--pri);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.nav button,.seg button{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;font:inherit}
+.nav .mid{flex:1;text-align:center;font-weight:700}
+.nav input{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:7px;font:inherit}
+.row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.nm{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.val{width:100px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:8px;font:inherit}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;min-width:44px;text-align:center}
+.chip.ok{background:#2c5650;color:var(--ok)}
+.chip.no{background:#5a3a4a;color:var(--no)}
+.sum{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+.hint{color:var(--sub);font-size:12px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);font-weight:600}
+th{color:var(--sub);font-weight:600}
+td.low{color:var(--no)}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1}
+.seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.rk{display:flex;align-items:center;gap:8px;margin:7px 0}
+.rk .n{width:22px;text-align:center;color:var(--sub);font-weight:700}
+.rk .nm{flex:0 0 76px}
+.track{flex:1;position:relative;height:22px;background:var(--bg);border-radius:6px}
+.fill{height:100%;border-radius:6px;background:var(--bar)}
+.fill.ok{background:var(--ok)}
+.mark{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--sub)}
+.rk .v{width:62px;text-align:right;font-size:13px}
+.empty{text-align:center;color:var(--sub);padding:28px 0}
+.set{display:flex;align-items:center;gap:8px;margin:6px 0}
+.set span{width:24px;color:var(--sub);text-align:right}
+.set input{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px;font:inherit}
+.gset{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gset input,.set select{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px;font:inherit;min-width:0}
+.set select{width:92px;flex:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none;align-items:center;gap:10px;max-width:640px;margin:0 auto}
+#bar.show{display:flex}
+#bar span{flex:1;font-size:13px;color:var(--sub)}
+#bar button{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px 20px;font:inherit;font-weight:700}
+html{background:#262d3b}
+body{background:#262d3b;padding:0 14px 90px}
+.cut{text-align:center;font-weight:700;font-size:18px;padding:10px;border-radius:12px;margin-bottom:12px;background:#3b4b78;border:1px solid var(--pri)}
+.card.act{border-color:var(--pri)}
+.val,.set input,.gset input,.set select,.nav input{background:var(--bg)}
+.track{background:var(--bg)}
+th:first-child,td:first-child,#bar{background:var(--solid)}
+#intro{position:fixed;inset:0;z-index:99;background:#262d3b;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+#intro.off{opacity:0;pointer-events:none}
+.house{position:relative;width:160px;height:150px;perspective:500px;animation:hop .7s .1s ease-out both}
+@keyframes hop{0%{transform:translateY(14px) scale(.9);opacity:0}60%{transform:translateY(-4px) scale(1.02);opacity:1}100%{transform:none;opacity:1}}
+.house svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.glow{position:absolute;left:62px;top:86px;width:36px;height:54px;border-radius:18px 18px 3px 3px;background:radial-gradient(circle at 50% 70%,#fff6c8,#ffcf6b 70%,#ffb347)}
+.door{position:absolute;left:62px;top:86px;width:36px;height:54px;border-radius:18px 18px 3px 3px;background:#e58a5b;border:2px solid #b8603a;transform-origin:left center;transition:transform .9s cubic-bezier(.5,0,.2,1);box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.door.open{transform:rotateY(-110deg)}
+.knob{position:absolute;right:5px;top:32px;width:6px;height:6px;border-radius:50%;background:#ffe9a0}
+.spill{position:absolute;left:50px;top:132px;width:60px;height:14px;border-radius:50%;background:rgba(255,214,120,.0);filter:blur(5px);transition:background .6s}
+.spill.on{background:rgba(255,214,120,.55)}
+.set input[data-n]{flex:none;width:140px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="bar"><span id="barmsg"></span><button id="save">저장(다운로드)</button></div>
+<script type="application/json" id="data">{"names":["블루벨","다댜","디디딩","바나나킥","혜얌","소다","핵주먹","노릇","메아리","걍살자","미mi","복땡","잔비천","헤이","포테이토","바라밤","죠이","쓰s","딘동",""],"days":{"2026-12-07":[34360,0,0,10625,43777,0,13135,0,0,0,14664,0,0,62929,0,5000,35500,19900,10000,0]},"v":1796715992627,"gnames":["1조","2조"],"assign":[-1,1,1,0,0,1,0,1,1,0,0,1,1,0,0,0,0,0,0,-1],"anchor":"2026-12-07","wk":{}}</script>
+<script id="app-script">
+const MAX=20,DAILY=5000,WEEKLY=30000,WD=['월','화','수','목','금','토','일'];
+const S=JSON.parse(document.getElementById('data').textContent);
+if(!S.gnames)S.gnames=['1조','2조'];
+S.gnames=[S.gnames[0]||'1조',S.gnames[1]||'2조'];
+if(!S.assign)S.assign=Array(MAX).fill(-1);
+if(!S.anchor)S.anchor='2026-12-07';
+if(!S.wk)S.wk={};
+S.assign=S.assign.map(g=>g===0||g===1?g:-1);
+const ui={tab:'day',date:null,rank:'week',grp:null,owner:false,dirty:false,busy:false,msg:''};
+try{const s=JSON.parse(sessionStorage.getItem('bm-ui')||'{}');if(s.tab)ui.tab=s.tab;if(s.date)ui.date=s.date;if(s.rank)ui.rank=s.rank;if(s.grp===0||s.grp===1)ui.grp=s.grp}catch(e){}
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const p=k.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const wStart=d=>addD(d,-((d.getDay()+6)%7));
+const fmt=n=>Number(n||0).toLocaleString('ko-KR');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!ui.date)ui.date=key(new Date());
+const get=(k,i)=>((S.days[k]||[])[i])||0;
+const members=()=>S.names.map((n,i)=>[n.trim(),i]).filter(x=>x[0]);
+const wSum=(ws,i)=>{let t=0;for(let j=0;j<7;j++)t+=get(key(addD(ws,j)),i);return t};
+const total=i=>Object.keys(S.days).reduce((a,k)=>a+get(k,i),0);
+const persist=()=>{try{sessionStorage.setItem('bm-ui',JSON.stringify({tab:ui.tab,date:ui.date,rank:ui.rank,grp:ui.grp}))}catch(e){}};
+const label=k=>{const d=parse(k);return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[(d.getDay()+6)%7]+')'};
+
+function dateNav(step){
+  const d=parse(ui.date);
+  const mid=step==7?(()=>{const s=wStart(d),e=addD(s,6);return label(key(s)).replace(/ \(.\)/,'')+' ~ '+label(key(e)).replace(/ \(.\)/,'')})():label(ui.date);
+  return '<div class="nav"><button data-a="prev">‹</button><div class="mid">'+mid+'</div><button data-a="next">›</button><button data-a="today">오늘</button></div>'+
+  (step==1?'<div class="nav"><input type="date" id="pick" value="'+ui.date+'" style="flex:1"></div>':'');
+}
+function viewDay(){
+  const m=roster(wStart(parse(ui.date)));
+  if(!m.length)return emptyMsg();
+  let ok=0,sum=0;
+  const rows=m.map(([n,i])=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
+    const inp=ui.owner?'<input class="val" inputmode="numeric" data-i="'+i+'" value="'+(v||'')+'" placeholder="0">':'<span class="num">'+fmt(v)+'</span>';
+    return '<div class="row"><div class="nm">'+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
+  return dateNav(1)+'<div class="cut">🎯 일일 공헌도컷 '+fmt(DAILY)+'</div><div class="card"><div class="sum"><span id="sm1">통과 '+ok+' / '+m.length+'명</span><span id="sm2">합계 '+fmt(sum)+'</span></div>'+rows+'<div class="hint">일일 최소 공헌도컷 '+fmt(DAILY)+' · 오전 5시 리셋, 다음날 자정 기준으로 체크</div></div>';
+}
+function viewWeek(){
+  const ws=wStart(parse(ui.date)),m=roster(ws);
+  if(!m.length)return emptyMsg();
+  const head='<tr><th>이름</th>'+WD.map(w=>'<th>'+w+'</th>').join('')+'<th>합계</th><th></th></tr>';
+  const body=m.map(([n,i])=>{let t=0;const cells=[];for(let j=0;j<7;j++){const v=get(key(addD(ws,j)),i);t+=v;cells.push('<td class="'+(v<DAILY?'low':'')+'">'+(v?fmt(v):'-')+'</td>')}
+    const g=t>=WEEKLY;return '<tr><td>'+esc(n)+'</td>'+cells.join('')+'<td class="num">'+fmt(t)+'</td><td><span class="chip '+(g?'ok':'no')+'">'+(g?'통과':'미달')+'</span></td></tr>'}).join('');
+  return dateNav(7)+'<div class="cut">🎯 주간 공헌도컷 '+fmt(WEEKLY)+'</div><div class="card scroll"><table>'+head+body+'</table></div><div class="hint">주간 최소 공헌도컷 '+fmt(WEEKLY)+' · 빨간 숫자는 일일 컷 미달 · 월요일 오전 12시 기준</div>';
+}
+function viewRank(){
+  const m=roster(wStart(parse(ui.date)));
+  const seg='<div class="seg"><button data-r="day" class="'+(ui.rank=='day'?'on':'')+'">일일</button><button data-r="week" class="'+(ui.rank=='week'?'on':'')+'">주간</button><button data-r="all" class="'+(ui.rank=='all'?'on':'')+'">누적</button></div>';
+  if(!m.length)return seg+emptyMsg();
+  const ws=wStart(parse(ui.date));
+  let th=0,sub='';
+  const list=m.map(([n,i])=>[n,ui.rank=='day'?get(ui.date,i):ui.rank=='week'?wSum(ws,i):total(i)]);
+  if(ui.rank=='day'){th=DAILY;sub=label(ui.date)}else if(ui.rank=='week'){th=WEEKLY;sub=label(key(ws)).replace(/ \(.\)/,'')+' ~ '+label(key(addD(ws,6))).replace(/ \(.\)/,'')}else sub='전체 누적';
+  list.sort((a,b)=>b[1]-a[1]);
+  const mx=Math.max(1,th,...list.map(x=>x[1]));
+  const bars=list.map((x,r)=>'<div class="rk"><div class="n">'+(r+1)+'</div><div class="nm">'+esc(x[0])+'</div><div class="track"><div class="fill '+(th&&x[1]>=th?'ok':'')+'" style="width:'+(x[1]/mx*100)+'%"></div>'+(th?'<div class="mark" style="left:'+(th/mx*100)+'%"></div>':'')+'</div><div class="v num">'+fmt(x[1])+'</div></div>').join('');
+  return seg+'<div class="card"><div class="sum"><span>'+sub+'</span><span>순위</span></div>'+bars+(th?'<div class="hint">점선 = 최소 공헌도컷 ('+fmt(th)+') · 초록색 = 통과</div>':'')+'</div>'+
+    (ui.rank!='all'?dateNav(ui.rank=='week'?7:1).split('<div class="nav"><input')[0]:'');
+}
+function viewSet(){
+  let h='<div class="card"><div class="sum"><span>조 이름 (2개)</span></div><div class="gset">';
+  for(let g=0;g<2;g++)h+='<input maxlength="8" data-g="'+g+'" value="'+esc(S.gnames[g]||'')+'" placeholder="조 '+(g+1)+'">';
+  h+='</div><div class="set" style="margin-top:10px"><span style="width:auto">담당 주 기준</span><input type="date" data-anc value="'+S.anchor+'"></div><div class="hint">위 날짜가 속한 주는 첫 번째 조 담당, 다음 주는 두 번째 조 담당으로 번갈아 가요. 이름을 바꾸고 칸 밖을 누르면 아래 선택지에 반영돼요.</div></div>';
+  h+='<div class="card"><div class="sum"><span>인원 이름 · 소속 조 (최대 '+MAX+'명)</span></div>';
+  for(let i=0;i<MAX;i++){
+    const opts='<option value="-1">미배정</option>'+S.gnames.map((n,g)=>n.trim()?'<option value="'+g+'"'+(S.assign[i]===g?' selected':'')+'>'+esc(n)+'</option>':'').join('');
+    h+='<div class="set"><span>'+(i+1)+'</span><input maxlength="12" data-n="'+i+'" value="'+esc(S.names[i])+'" placeholder="이름 입력">'+(i===0?'<span style="width:92px;text-align:center;font-size:13px">👑 전체</span>':'<select data-s="'+i+'">'+opts+'</select>')+'</div>';
+  }
+  return h+'<div class="hint">이름을 비워두면 목록에서 숨겨져요. 변경 후 아래 저장 버튼을 눌러주세요.</div></div>';
+}
+const activeG=ws=>{const n=Math.round((ws-wStart(parse(S.anchor)))/6048e5);return((n%2)+2)%2};
+const curG=ws=>{const v=S.wk[key(ws)];return v===0||v===1?v:activeG(ws)};
+const selG=ws=>ui.grp===0||ui.grp===1?ui.grp:curG(ws);
+function grpBar(){const ws=wStart(parse(ui.date)),sg=selG(ws),ag=curG(ws);return '<div class="seg">'+[0,1].map(k=>'<button data-gs="'+k+'" class="'+(sg===k?'on':'')+'">'+(k===ag?'🌙 ':'')+esc(S.gnames[k]||(k+1)+'조')+'</button>').join('')+'</div>'}
+function roster(ws){
+  const g=selG(ws),all=members();
+  if(!all.some(x=>x[1]!==0&&(S.assign[x[1]]===0||S.assign[x[1]]===1)))return all;
+  return all.filter(x=>x[1]===0||S.assign[x[1]]===g);
+}
+function wgBar(ws){
+  const g=curG(ws),lab=[0,1].map(k=>S.gnames[k]||(k+1)+'조');
+  if(!ui.owner)return '<div class="cut" style="font-size:15px">이번 주 조: '+esc(lab[g])+'</div>';
+  return '<div class="hint" style="margin:0 0 6px">이번 주 담당 조 표시 (🌙) 바꾸기</div><div class="seg">'+[0,1].map(k=>'<button data-wg="'+k+'" class="'+(g===k?'on':'')+'">'+esc(lab[k])+'</button>').join('')+'</div>';
+}
+function viewGroup(){
+  const m=members();
+  if(!m.length)return emptyMsg();
+  const ws=wStart(parse(ui.date)),ag=curG(ws);
+  const w=m.map(x=>({n:x[0],i:x[1],t:wSum(ws,x[1]),g:S.assign[x[1]]}));
+  const lead=w.find(x=>x.i===0),rest=w.filter(x=>x.i!==0);
+  const block=(title,list,act)=>{
+    const tot=list.reduce((a,x)=>a+x.t,0),ok=list.filter(x=>x.t>=WEEKLY).length;
+    list.sort((a,b)=>b.t-a.t);
+    return '<div class="card'+(act?' act':'')+'"><div class="sum"><span>'+(act?'🌙 ':'')+esc(title)+(act?' (이번 주 담당)':'')+' · '+list.length+'명</span><span>합계 '+fmt(tot)+' · 통과 '+ok+'/'+list.length+'</span></div>'+
+      list.map(x=>'<div class="row"><div class="nm">'+(x.i===0?'👑 ':'')+esc(x.n)+'</div><span class="num">'+fmt(x.t)+'</span><span class="chip '+(x.t>=WEEKLY?'ok':'no')+'">'+(x.t>=WEEKLY?'통과':'미달')+'</span></div>').join('')+'</div>';
+  };
+  const sg=selG(ws);
+  let h=dateNav(7)+(ui.owner?wgBar(ws):'');
+  const l=rest.filter(x=>x.g===sg).concat(lead?[lead]:[]);
+  if(l.length)h+=block(S.gnames[sg]||(sg+1)+'조',l,sg===ag);
+  const un=rest.filter(x=>x.g!==0&&x.g!==1);
+  if(un.length)h+=block('미배정',un,false);
+  return h+'<div class="hint">🌙 표시는 이번 주 담당 조예요 · 👑 협회장은 두 조 모두에 포함돼요 · 조 편성은 설정 탭에서 해요</div>';
+}
+function emptyMsg(){return '<div class="card empty">'+(ui.owner?'설정 탭에서 인원 이름을 먼저 입력해주세요.':'아직 등록된 인원이 없어요.')+'</div>'}
+function render(){
+  persist();
+  const tabs=[['day','일일'],['week','주간'],['group','조'],['rank','순위']];if(ui.owner)tabs.push(['set','설정']);
+  const v=ui.tab=='day'?viewDay():ui.tab=='week'?viewWeek():ui.tab=='group'?viewGroup():ui.tab=='rank'?viewRank():viewSet();
+  document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">'+(ui.owner?'관리자 모드 · 입력 후 아래 저장(다운로드) → 다시 업로드':'보기 전용')+'</div>'+
+   '<div class="tabs">'+tabs.map(t=>'<button data-t="'+t[0]+'" class="'+(ui.tab==t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+(ui.tab=='set'?'':grpBar())+v;
+  bar();
+}
+function bar(){
+  const b=document.getElementById('bar');
+  b.className=(ui.owner&&(ui.dirty||ui.msg))?'show':'';
+  document.getElementById('barmsg').textContent=ui.msg||(ui.dirty?'변경사항이 있어요. 저장(다운로드) 후 다시 올려주세요':'');
+  document.getElementById('save').disabled=ui.busy;
+}
+function shift(dir){
+  const d=parse(ui.date);
+  ui.date=key(addD(d,dir*(ui.tab=='week'||ui.tab=='group'||(ui.tab=='rank'&&ui.rank=='week')?7:1)));
+}
+const app=document.getElementById('app');
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){ui.tab=b.dataset.t}
+  else if(b.dataset.r){ui.rank=b.dataset.r}
+  else if(b.dataset.gs!==undefined){ui.grp=+b.dataset.gs}
+  else if(b.dataset.wg!==undefined){if(!ui.owner)return;S.wk[key(wStart(parse(ui.date)))]=+b.dataset.wg;ui.dirty=true;ui.msg='';saveDraft()}
+  else if(b.dataset.a=='prev')shift(-1);
+  else if(b.dataset.a=='next')shift(1);
+  else if(b.dataset.a=='today')ui.date=key(new Date());
+  else return;
+  render();
+});
+app.addEventListener('change',e=>{if(e.target.id=='pick'&&e.target.value){ui.date=e.target.value;render()}});
+app.addEventListener('input',e=>{
+  const t=e.target;if(!ui.owner)return;
+  if(t.dataset.i!==undefined){
+    const i=+t.dataset.i,v=parseInt(t.value.replace(/[^0-9]/g,''),10)||0;
+    const arr=S.days[ui.date]||(S.days[ui.date]=Array(MAX).fill(0));arr[i]=v;
+    const c=document.getElementById('c'+i);const g=v>=DAILY;c.className='chip '+(g?'ok':'no');c.textContent=g?'통과':'미달';
+    let ok=0,sum=0;const m=roster(wStart(parse(ui.date)));m.forEach(x=>{const y=get(ui.date,x[1]);sum+=y;if(y>=DAILY)ok++});
+    document.getElementById('sm1').textContent='통과 '+ok+' / '+m.length+'명';document.getElementById('sm2').textContent='합계 '+fmt(sum);
+    ui.dirty=true;ui.msg='';bar();
+  }else if(t.dataset.n!==undefined){S.names[+t.dataset.n]=t.value;ui.dirty=true;ui.msg='';bar()}
+});
+function buildDoc(){
+  const json=JSON.stringify(S).replace(/</g,'\\u003c');
+  return '<!doctype html>\n<html lang="ko">\n<head>'+document.head.innerHTML+'</head>\n<body>\n<div id="app"></div>\n<div id="bar"><span id="barmsg"></span><button id="save">저장(다운로드)</button></div>\n<script type="application/json" id="data">'+json+'<\/script>\n<script id="app-script">'+document.getElementById('app-script').textContent+'<\/script>\n</body>\n</html>';
+}
+const DRAFT='bm-draft';
+function saveDraft(){try{S.v=Date.now();localStorage.setItem(DRAFT,JSON.stringify(S))}catch(e){}}
+app.addEventListener('change',e=>{
+  const t=e.target;if(!ui.owner)return;
+  if(t.dataset.s!==undefined){S.assign[+t.dataset.s]=parseInt(t.value,10);ui.dirty=true;ui.msg='';saveDraft();bar()}
+  else if(t.dataset.g!==undefined){S.gnames[+t.dataset.g]=t.value;ui.dirty=true;ui.msg='';saveDraft();render()}
+  else if(t.dataset.anc!==undefined&&t.value){S.anchor=t.value;ui.dirty=true;ui.msg='';saveDraft();render()}
+});
+document.getElementById('save').addEventListener('click',()=>{
+  try{
+    saveDraft();
+    const blob=new Blob([buildDoc()],{type:'text/html'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='index.html';
+    document.body.appendChild(a);a.click();a.remove();
+    ui.dirty=false;ui.msg='index.html 다운로드됨 → 호스팅에 다시 올리면 모두에게 반영돼요';
+  }catch(err){ui.msg='다운로드에 실패했어요. 다시 시도해주세요.'}
+  bar();
+});
+app.addEventListener('input',e=>{if(ui.owner&&(e.target.dataset.i!==undefined||e.target.dataset.n!==undefined))saveDraft()});
+
+(function(){
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let seen=false;try{seen=sessionStorage.getItem('bm-intro')==='1'}catch(e){}
+  if(seen||reduce)return;
+  try{sessionStorage.setItem('bm-intro','1')}catch(e){}
+  document.body.insertAdjacentHTML('beforeend','<div id="intro"><div class="house"><svg viewBox="0 0 160 150"><ellipse cx="80" cy="142" rx="62" ry="6" fill="rgba(0,0,0,.28)"/><rect x="108" y="22" width="16" height="30" rx="4" fill="#b8603a"/><rect x="24" y="62" width="112" height="78" rx="12" fill="#ffe8c9"/><path d="M12 68 L80 14 L148 68 Z" fill="#7aa2ff" stroke="#7aa2ff" stroke-width="12" stroke-linejoin="round"/><circle cx="80" cy="50" r="8" fill="#ffe8c9"/><circle cx="80" cy="50" r="4" fill="#ffcf6b"/><circle cx="43" cy="102" r="10" fill="#ffcf6b" stroke="#fff" stroke-width="3"/><circle cx="117" cy="102" r="10" fill="#ffcf6b" stroke="#fff" stroke-width="3"/></svg><div class="spill" id="spill"></div><div class="glow"></div><div class="door" id="door"><div class="knob"></div></div></div></div>');
+  const el=document.getElementById('intro'),door=document.getElementById('door'),spill=document.getElementById('spill');let done=false;
+  const end=()=>{if(done)return;done=true;el.classList.add('off');setTimeout(()=>el.remove(),700)};
+  el.onclick=end;
+  const t=(ms,f)=>setTimeout(()=>{if(!done)f()},ms);
+  t(900,()=>{door.classList.add('open');spill.classList.add('on')});
+  t(2500,end);
+})();
+const PW_HASH='97b2df85b9cd4686f08a7b81d835c10bbfe5b4e16af9b668f2c161e4fbca99f5';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function enterAdmin(){
+  ui.owner=true;
+  try{const d=JSON.parse(localStorage.getItem(DRAFT)||'null');
+    if(d&&(d.v||0)>(S.v||0)){Object.assign(S,d);ui.dirty=true;ui.msg='저장 안 한 변경사항이 있어요 (이 기기에 임시저장됨)'}}catch(e){}
+  render();
+}
+function showLogin(){
+  document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">관리자 확인</div><div class="card"><div class="set"><input type="password" inputmode="numeric" id="pw" placeholder="암호 입력" autocomplete="off"></div><div class="hint" id="pwerr" style="color:var(--no)"></div><div style="display:flex;gap:8px;margin-top:10px"><button id="pwok" style="flex:1;background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700">확인</button><button id="pwview" style="flex:1;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:11px;font:inherit">보기만 하기</button></div></div>';
+  const go=async()=>{
+    let ok=false;try{ok=(await sha(document.getElementById('pw').value.trim()))===PW_HASH}catch(e){}
+    if(ok){try{sessionStorage.setItem('bm-auth','1')}catch(e){}enterAdmin()}
+    else{document.getElementById('pwerr').textContent='암호가 맞지 않아요.'}
+  };
+  document.getElementById('pwok').onclick=go;
+  document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  document.getElementById('pwview').onclick=()=>{location.hash='';};
+}
+if(location.hash==='#admin'){
+  let a=false;try{a=sessionStorage.getItem('bm-auth')==='1'}catch(e){}
+  if(a)enterAdmin();else showLogin();
+}else render();
+window.addEventListener('hashchange',()=>location.reload());
+</script>
+</body>
+</html>
