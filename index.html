@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>블루문 공헌도 체크</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap">
 <style>
 :root{--bg:#262d3b;--card:#333c50;--solid:#333c50;--tx:#f3f5ff;--sub:#a9b3ca;--line:#465069;--pri:#7aa2ff;--ok:#4fd8a0;--no:#ff7b86;--bar:#5f78d6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
@@ -82,7 +82,7 @@ th:first-child,td:first-child,#bar{background:var(--solid)}
 <body>
 <div id="app"></div>
 <div id="bar"><span id="barmsg"></span><button id="save">저장(다운로드)</button></div>
-<script type="application/json" id="data">{"names": ["블루벨", "다댜", "디디딩", "바나나킥", "혜얌", "소다", "핵주먹", "노릇", "메아리", "걍살자", "미mi", "복땡", "잔비천", "헤이", "포테이토", "바라밤", "죠이", "쓰s", "딘동", ""], "days": {}, "v": 1796384105804, "gnames": ["1조", "2조"], "assign": [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]}</script>
+<script type="application/json" id="data">{"names":["블루벨","다댜","디디딩","바나나킥","혜얌","소다","핵주먹","노릇","메아리","걍살자","미mi","복땡","잔비천","헤이","포테이토","바라밤","죠이","쓰s","딘동",""],"days":{"2026-12-07":[34360,0,0,10625,43777,0,13135,0,0,0,14664,0,0,62929,0,5000,35500,19900,10000,0]},"v":1796715992627,"gnames":["1조","2조"],"assign":[-1,1,1,0,0,1,0,1,1,0,0,1,1,0,0,0,0,0,0,-1],"anchor":"2026-12-07","wk":{}}</script>
 <script id="app-script">
 const MAX=20,DAILY=5000,WEEKLY=30000,WD=['월','화','수','목','금','토','일'];
 const S=JSON.parse(document.getElementById('data').textContent);
