@@ -25,7 +25,6 @@ h1{font-size:20px;margin:18px 0 2px}
 .nm{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .val{width:100px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:8px;font:inherit}
 .num{font-variant-numeric:tabular-nums;font-weight:700}
-.rn{display:inline-block;width:24px;text-align:center;color:var(--sub);font-weight:700;flex:none}
 .chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;min-width:44px;text-align:center}
 .chip.ok{background:#2c5650;color:var(--ok)}
 .chip.no{background:#5a3a4a;color:var(--no)}
@@ -83,7 +82,7 @@ th:first-child,td:first-child,#bar{background:var(--solid)}
 <body>
 <div id="app"></div>
 <div id="bar"><span id="barmsg"></span><button id="save">저장(다운로드)</button></div>
-<script type="application/json" id="data">{"names":["블루벨","다댜","디디딩","바나나킥","혜얌","소다","핵주먹","노릇","메아리","걍살자","미mi","복땡","잔비천","헤이","포테이토","바라밤","죠이","쓰s","딘동",""],"days":{"2026-12-07":[34360,0,0,10625,43777,0,13135,0,0,0,14664,0,0,62929,0,5000,35500,19900,10000,0]},"v":1796716427195,"gnames":["1조","2조"],"assign":[-1,1,1,0,0,1,0,1,1,1,0,1,1,0,1,0,0,0,0,-1],"anchor":"2026-12-07","wk":{}}</script>
+<script type="application/json" id="data">{"names":["블루벨","다댜","디디딩","바나나킥","혜얌","소다","핵주먹","노릇","메아리","걍살자","미mi","복땡","잔비천","헤이","포테이토","바라밤","죠이","쓰s","딘동",""],"days":{"2026-12-08":[34360,0,0,10625,43777,0,13135,0,0,0,14664,0,0,62929,0,5000,35500,19900,10000,0]},"v":1796716722473,"gnames":["1조","2조"],"assign":[-1,1,1,0,0,1,0,1,1,1,0,1,1,0,0,0,0,0,0,-1],"anchor":"2026-12-07","wk":{"2026-12-07":0}}</script>
 <script id="app-script">
 const MAX=20,DAILY=5000,WEEKLY=30000,WD=['월','화','수','목','금','토','일'];
 const S=JSON.parse(document.getElementById('data').textContent);
@@ -120,17 +119,17 @@ function viewDay(){
   const m=roster(wStart(parse(ui.date)));
   if(!m.length)return emptyMsg();
   let ok=0,sum=0;
-  const rows=m.slice().sort((a,b)=>get(ui.date,b[1])-get(ui.date,a[1])).map(([n,i],r)=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
+  const rows=m.map(([n,i])=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
     const inp=ui.owner?'<input class="val" inputmode="numeric" data-i="'+i+'" value="'+(v||'')+'" placeholder="0">':'<span class="num">'+fmt(v)+'</span>';
-    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
+    return '<div class="row"><div class="nm">'+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
   return dateNav(1)+'<div class="cut">🎯 일일 공헌도컷 '+fmt(DAILY)+'</div><div class="card"><div class="sum"><span id="sm1">통과 '+ok+' / '+m.length+'명</span><span id="sm2">합계 '+fmt(sum)+'</span></div>'+rows+'<div class="hint">일일 최소 공헌도컷 '+fmt(DAILY)+' · 오전 5시 리셋, 다음날 자정 기준으로 체크</div></div>';
 }
 function viewWeek(){
   const ws=wStart(parse(ui.date)),m=roster(ws);
   if(!m.length)return emptyMsg();
   const head='<tr><th>이름</th>'+WD.map(w=>'<th>'+w+'</th>').join('')+'<th>합계</th><th></th></tr>';
-  const body=m.map(([n,i])=>[n,i,wSum(ws,i)]).sort((a,b)=>b[2]-a[2]).map(([n,i],r)=>{let t=0;const cells=[];for(let j=0;j<7;j++){const v=get(key(addD(ws,j)),i);t+=v;cells.push('<td class="'+(v<DAILY?'low':'')+'">'+(v?fmt(v):'-')+'</td>')}
-    const g=t>=WEEKLY;return '<tr><td><span class="rn">'+(r+1)+'</span>'+esc(n)+'</td>'+cells.join('')+'<td class="num">'+fmt(t)+'</td><td><span class="chip '+(g?'ok':'no')+'">'+(g?'통과':'미달')+'</span></td></tr>'}).join('');
+  const body=m.map(([n,i])=>{let t=0;const cells=[];for(let j=0;j<7;j++){const v=get(key(addD(ws,j)),i);t+=v;cells.push('<td class="'+(v<DAILY?'low':'')+'">'+(v?fmt(v):'-')+'</td>')}
+    const g=t>=WEEKLY;return '<tr><td>'+esc(n)+'</td>'+cells.join('')+'<td class="num">'+fmt(t)+'</td><td><span class="chip '+(g?'ok':'no')+'">'+(g?'통과':'미달')+'</span></td></tr>'}).join('');
   return dateNav(7)+'<div class="cut">🎯 주간 공헌도컷 '+fmt(WEEKLY)+'</div><div class="card scroll"><table>'+head+body+'</table></div><div class="hint">주간 최소 공헌도컷 '+fmt(WEEKLY)+' · 빨간 숫자는 일일 컷 미달 · 월요일 오전 12시 기준</div>';
 }
 function viewRank(){
