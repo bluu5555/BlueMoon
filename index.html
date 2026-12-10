@@ -327,11 +327,11 @@ async function enterAdmin(){
 function showLogin(){
   document.getElementById('app').innerHTML='<h1>💙 놀러와 블루문 공헌도</h1><div class="sub">관리자 확인</div><div class="card"><div class="set"><input type="password" id="pw" placeholder="암호 입력" autocomplete="off"></div><div class="hint" id="pwerr" style="color:var(--no)"></div><div style="display:flex;gap:8px;margin-top:10px"><button id="pwok" style="flex:1;background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700">확인</button><button id="pwview" style="flex:1;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:11px;font:inherit">보기만 하기</button></div></div>';
   const go=async()=>{
-    const pw=document.getElementById('pw').value.trim();let ok=false;
-    if(FB.apiKey){try{await fbLogin(pw);ok=true;sessionStorage.setItem('bm-pw',pw)}catch(e){}}
+    const pw=document.getElementById('pw').value.trim();let ok=false,why='';
+    if(FB.apiKey){try{await fbLogin(pw);ok=true;sessionStorage.setItem('bm-pw',pw)}catch(e){why=e.message||''}}
     else{try{ok=(await sha(pw))===PW_HASH}catch(e){}}
     if(ok){try{sessionStorage.setItem('bm-auth','1')}catch(e){}enterAdmin()}
-    else{document.getElementById('pwerr').textContent='암호가 맞지 않아요.'}
+    else{document.getElementById('pwerr').textContent='암호가 맞지 않아요.'+(why?' ('+why+')':'')}
   };
   document.getElementById('pwok').onclick=go;
   document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
