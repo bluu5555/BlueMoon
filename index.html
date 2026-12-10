@@ -6,7 +6,7 @@
 <title>블루문 공헌도 체크</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap">
 <style>
-:root{--bg:#262d3b;--card:#333c50;--solid:#333c50;--tx:#f3f5ff;--sub:#a9b3ca;--line:#465069;--pri:#7aa2ff;--ok:#4fd8a0;--no:#ff7b86;--bar:#5f78d6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#e7e9ef;--card:#f6f7fa;--solid:#f6f7fa;--tx:#2b3142;--sub:#6e7588;--line:#d2d6e0;--pri:#5b7fe6;--ok:#2f6fed;--no:#e5484d;--bar:#ee8b91;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--tx);font:16px/1.4 "Jua","Gaegu","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;padding:0 14px 90px;max-width:640px;margin:0 auto}
@@ -27,8 +27,8 @@ h1{font-size:20px;margin:18px 0 2px}
 .num{font-variant-numeric:tabular-nums;font-weight:700}
 .rn{display:inline-block;width:24px;text-align:center;color:var(--sub);font-weight:700;flex:none}
 .chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;min-width:44px;text-align:center}
-.chip.ok{background:#2c5650;color:var(--ok)}
-.chip.no{background:#5a3a4a;color:var(--no)}
+.chip.ok{background:#dce6ff;color:#2457d6}
+.chip.no{background:#ffe1e3;color:#d13440}
 .sum{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
 .hint{color:var(--sub);font-size:12px;margin-top:6px}
 .scroll{overflow-x:auto}
@@ -59,14 +59,16 @@ td.low{color:var(--no)}
 #bar.show{display:flex}
 #bar span{flex:1;font-size:13px;color:var(--sub)}
 #bar button{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px 20px;font:inherit;font-weight:700}
-html{background:#262d3b}
-body{background:#262d3b;padding:0 14px 90px}
-.cut{text-align:center;font-weight:700;font-size:18px;padding:10px;border-radius:12px;margin-bottom:12px;background:#3b4b78;border:1px solid var(--pri)}
-.card.act{border-color:var(--pri)}
+html{background:var(--bg)}
+body{background:var(--bg);padding:0 14px 90px}
+.cut{text-align:center;font-weight:700;font-size:18px;padding:10px;border-radius:12px;margin-bottom:12px;background:#dce6ff;border:1px solid var(--pri)}
+.ghead{font-size:17px;font-weight:700}
+.ghead small{color:var(--sub);font-size:13px;font-weight:600;margin-left:4px}
+.gsum{color:var(--sub);font-size:13px;margin:2px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .val,.set input,.gset input,.set select,.nav input{background:var(--bg)}
 .track{background:var(--bg)}
 th:first-child,td:first-child,#bar{background:var(--solid)}
-#intro{position:fixed;inset:0;z-index:99;background:#262d3b;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+#intro{position:fixed;inset:0;z-index:99;background:#e7e9ef;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
 #intro.off{opacity:0;pointer-events:none}
 .house{position:relative;width:160px;height:150px;perspective:500px;animation:hop .7s .1s ease-out both}
 @keyframes hop{0%{transform:translateY(14px) scale(.9);opacity:0}60%{transform:translateY(-4px) scale(1.02);opacity:1}100%{transform:none;opacity:1}}
@@ -160,8 +162,9 @@ function viewSet(){
 }
 const activeG=ws=>{const n=Math.round((ws-wStart(parse(S.anchor)))/6048e5);return((n%2)+2)%2};
 const curG=ws=>{const v=S.wk[key(ws)];return v===0||v===1?v:activeG(ws)};
+const GEMO=['🌙','🌕'];
 const selG=ws=>ui.grp===0||ui.grp===1?ui.grp:curG(ws);
-function grpBar(){const ws=wStart(parse(ui.date)),sg=selG(ws),ag=curG(ws);return '<div class="seg">'+[0,1].map(k=>'<button data-gs="'+k+'" class="'+(sg===k?'on':'')+'">'+(k===ag?'🌙 ':'')+esc(S.gnames[k]||(k+1)+'조')+'</button>').join('')+'</div>'}
+function grpBar(){const ws=wStart(parse(ui.date)),sg=selG(ws);return '<div class="seg">'+[0,1].map(k=>'<button data-gs="'+k+'" class="'+(sg===k?'on':'')+'">'+GEMO[k]+' '+esc(S.gnames[k]||(k+1)+'조')+'</button>').join('')+'</div>'}
 function roster(ws){
   const g=selG(ws),all=members();
   if(!all.some(x=>x[1]!==0&&(S.assign[x[1]]===0||S.assign[x[1]]===1)))return all;
@@ -170,27 +173,27 @@ function roster(ws){
 function wgBar(ws){
   const g=curG(ws),lab=[0,1].map(k=>S.gnames[k]||(k+1)+'조');
   if(!ui.owner)return '<div class="cut" style="font-size:15px">이번 주 조: '+esc(lab[g])+'</div>';
-  return '<div class="hint" style="margin:0 0 6px">이번 주 담당 조 표시 (🌙) 바꾸기</div><div class="seg">'+[0,1].map(k=>'<button data-wg="'+k+'" class="'+(g===k?'on':'')+'">'+esc(lab[k])+'</button>').join('')+'</div>';
+  return '<div class="hint" style="margin:0 0 6px">이번 주 담당 조 (처음에 열리는 조) 바꾸기</div><div class="seg">'+[0,1].map(k=>'<button data-wg="'+k+'" class="'+(g===k?'on':'')+'">'+esc(lab[k])+'</button>').join('')+'</div>';
 }
 function viewGroup(){
   const m=members();
   if(!m.length)return emptyMsg();
-  const ws=wStart(parse(ui.date)),ag=curG(ws);
+  const ws=wStart(parse(ui.date));
   const w=m.map(x=>({n:x[0],i:x[1],t:wSum(ws,x[1]),g:S.assign[x[1]]}));
   const lead=w.find(x=>x.i===0),rest=w.filter(x=>x.i!==0);
-  const block=(title,list,act)=>{
+  const block=(title,list,emo)=>{
     const tot=list.reduce((a,x)=>a+x.t,0),ok=list.filter(x=>x.t>=WEEKLY).length;
     list.sort((a,b)=>b.t-a.t);
-    return '<div class="card'+(act?' act':'')+'"><div class="sum"><span>'+(act?'🌙 ':'')+esc(title)+(act?' (이번 주 담당)':'')+' · '+list.length+'명</span><span>합계 '+fmt(tot)+' · 통과 '+ok+'/'+list.length+'</span></div>'+
+    return '<div class="card"><div class="ghead">'+(emo?emo+' ':'')+esc(title)+'<small>'+list.length+'명</small></div><div class="gsum">합계 '+fmt(tot)+' · 통과 '+ok+'/'+list.length+'</div>'+
       list.map(x=>'<div class="row"><div class="nm">'+(x.i===0?'👑 ':'')+esc(x.n)+'</div><span class="num">'+fmt(x.t)+'</span><span class="chip '+(x.t>=WEEKLY?'ok':'no')+'">'+(x.t>=WEEKLY?'통과':'미달')+'</span></div>').join('')+'</div>';
   };
   const sg=selG(ws);
   let h=dateNav(7)+(ui.owner?wgBar(ws):'');
   const l=rest.filter(x=>x.g===sg).concat(lead?[lead]:[]);
-  if(l.length)h+=block(S.gnames[sg]||(sg+1)+'조',l,sg===ag);
+  if(l.length)h+=block(S.gnames[sg]||(sg+1)+'조',l,GEMO[sg]);
   const un=rest.filter(x=>x.g!==0&&x.g!==1);
-  if(un.length)h+=block('미배정',un,false);
-  return h+'<div class="hint">🌙 표시는 이번 주 담당 조예요 · 👑 협회장은 두 조 모두에 포함돼요 · 조 편성은 설정 탭에서 해요</div>';
+  if(un.length)h+=block('미배정',un,'');
+  return h+'<div class="hint">👑 협회장은 두 조 모두에 포함돼요 · 조 편성은 설정 탭에서 해요</div>';
 }
 function emptyMsg(){return '<div class="card empty">'+(ui.owner?'설정 탭에서 인원 이름을 먼저 입력해주세요.':'아직 등록된 인원이 없어요.')+'</div>'}
 function render(){
