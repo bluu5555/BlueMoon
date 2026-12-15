@@ -80,6 +80,13 @@ th:first-child,td:first-child,#bar{background:var(--solid)}
 .spill{position:absolute;left:50px;top:132px;width:60px;height:14px;border-radius:50%;background:rgba(255,214,120,.0);filter:blur(5px);transition:background .6s}
 .spill.on{background:rgba(255,214,120,.55)}
 .set input[data-n]{flex:none;width:140px}
+.addrow{display:flex;gap:6px;align-items:center}
+.addrow select{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px;font:inherit}
+.addrow .val{width:96px}
+.addrow button{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipbtn{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:99px;padding:6px 12px;font:inherit}
+.chipbtn.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 </style>
 </head>
 <body>
@@ -94,8 +101,9 @@ S.gnames=[S.gnames[0]||'1조',S.gnames[1]||'2조'];
 if(!S.assign)S.assign=Array(MAX).fill(-1);
 if(!S.anchor)S.anchor='2026-12-07';
 if(!S.wk)S.wk={};
+if(!S.ext)S.ext={};
 S.assign=S.assign.map(g=>g===0||g===1?g:-1);
-const ui={tab:'day',date:null,rank:'week',grp:null,owner:false,dirty:false,busy:false,msg:''};
+const ui={tab:'day',date:null,rank:'week',grp:null,addSel:'',addMsg:'',owner:false,dirty:false,busy:false,msg:''};
 try{const s=JSON.parse(sessionStorage.getItem('bm-ui')||'{}');if(s.tab)ui.tab=s.tab;if(s.date)ui.date=s.date;if(s.rank)ui.rank=s.rank;if(s.grp===0||s.grp===1)ui.grp=s.grp}catch(e){}
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -124,15 +132,50 @@ function viewDay(){
   let ok=0,sum=0;
   const rows=m.slice().sort((a,b)=>get(ui.date,b[1])-get(ui.date,a[1])).map(([n,i],r)=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
     const inp=ui.owner?'<input class="val" inputmode="numeric" data-i="'+i+'" value="'+(v||'')+'" placeholder="0">':'<span class="num">'+fmt(v)+'</span>';
-    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
-  return dateNav(1)+'<div class="cut">🎯 일일 공헌도컷 '+fmt(DAILY)+'</div><div class="card"><div class="sum"><span id="sm1">통과 '+ok+' / '+m.length+'명</span><span id="sm2">합계 '+fmt(sum)+'</span></div>'+rows+'<div class="hint">일일 최소 공헌도컷 '+fmt(DAILY)+' · 오전 5시 리셋, 다음날 자정 기준으로 체크</div></div>';
+    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+tag(i,wStart(parse(ui.date)))+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
+  return dateNav(1)+'<div class="cut">🎯 일일 공헌도컷 '+fmt(DAILY)+'</div>'+addBox()+'<div class="card"><div class="sum"><span id="sm1">통과 '+ok+' / '+m.length+'명</span><span id="sm2">합계 '+fmt(sum)+'</span></div>'+rows+'<div class="hint">일일 최소 공헌도컷 '+fmt(DAILY)+' · 오전 5시 리셋, 다음날 자정 기준으로 체크</div></div>';
+}
+
+function addGroups(){
+  const m=members();
+  return [
+    {label:'👑 협회장',emo:'👑 ',items:m.filter(x=>x[1]===0)},
+    {label:GEMO[0]+' '+(S.gnames[0]||'1조'),emo:GEMO[0]+' ',items:m.filter(x=>x[1]!==0&&S.assign[x[1]]===0)},
+    {label:GEMO[1]+' '+(S.gnames[1]||'2조'),emo:GEMO[1]+' ',items:m.filter(x=>x[1]!==0&&S.assign[x[1]]===1)},
+    {label:'미배정',emo:'',items:m.filter(x=>x[1]!==0&&S.assign[x[1]]!==0&&S.assign[x[1]]!==1)}
+  ];
+}
+function addBox(){
+  if(!ui.owner)return '';
+  let opts='<option value="">닉네임 선택</option>';
+  addGroups().forEach(g=>{if(!g.items.length)return;
+    opts+='<optgroup label="'+esc(g.label)+'">'+g.items.map(([n,i])=>{const v=get(ui.date,i);return '<option value="'+i+'"'+(String(ui.addSel)===String(i)?' selected':'')+'>'+g.emo+esc(n)+(v?'  ✔ '+fmt(v):'')+'</option>'}).join('')+'</optgroup>'});
+  return '<div class="card"><div class="sum"><span>➕ 공헌도 추가</span></div><div class="addrow"><select id="addsel">'+opts+'</select><input class="val" id="addval" inputmode="numeric" placeholder="공헌도"><button id="addbtn">추가</button></div><div class="hint" id="addmsg">'+esc(ui.addMsg||'닉네임 고르고 숫자 넣고 추가 → 다음 사람으로 자동 이동해요')+'</div></div>';
+}
+function doAdd(){
+  if(!ui.owner)return;
+  const sel=document.getElementById('addsel'),inp=document.getElementById('addval');
+  const i=parseInt(sel.value,10),v=parseInt(inp.value.replace(/[^0-9]/g,''),10);
+  if(isNaN(i)){ui.addMsg='닉네임을 먼저 골라주세요';render();return}
+  ui.addSel=i;
+  if(isNaN(v)){ui.addMsg='공헌도 숫자를 입력해주세요';render();const el=document.getElementById('addval');if(el)el.focus();return}
+  const arr=S.days[ui.date]||(S.days[ui.date]=Array(MAX).fill(0));
+  const had=arr[i];arr[i]=v;
+  ui.dirty=true;ui.msg='';saveDraft();
+  ui.addMsg='✔ '+S.names[i].trim()+' '+fmt(v)+(had?' (기존 '+fmt(had)+'에서 수정)':' 입력됨');
+  const ord=[];addGroups().forEach(g=>g.items.forEach(x=>ord.push(x[1])));
+  const at=ord.indexOf(i),after=ord.slice(at+1).concat(ord.slice(0,at));
+  const nx=after.find(k=>!get(ui.date,k));
+  ui.addSel=nx===undefined?'':nx;
+  render();
+  const el=document.getElementById('addval');if(el)el.focus();
 }
 function viewWeek(){
   const ws=wStart(parse(ui.date)),m=roster(ws);
   if(!m.length)return emptyMsg();
   const head='<tr><th>이름</th>'+WD.map(w=>'<th>'+w+'</th>').join('')+'<th>합계</th><th></th></tr>';
   const body=m.map(([n,i])=>[n,i,wSum(ws,i)]).sort((a,b)=>b[2]-a[2]).map(([n,i],r)=>{let t=0;const cells=[];for(let j=0;j<7;j++){const v=get(key(addD(ws,j)),i);t+=v;cells.push('<td class="'+(v<DAILY?'low':'')+'">'+(v?fmt(v):'-')+'</td>')}
-    const g=t>=WEEKLY;return '<tr><td><span class="rn">'+(r+1)+'</span>'+esc(n)+'</td>'+cells.join('')+'<td class="num">'+fmt(t)+'</td><td><span class="chip '+(g?'ok':'no')+'">'+(g?'통과':'미달')+'</span></td></tr>'}).join('');
+    const g=t>=WEEKLY;return '<tr><td><span class="rn">'+(r+1)+'</span>'+tag(i,ws)+esc(n)+'</td>'+cells.join('')+'<td class="num">'+fmt(t)+'</td><td><span class="chip '+(g?'ok':'no')+'">'+(g?'통과':'미달')+'</span></td></tr>'}).join('');
   return dateNav(7)+'<div class="cut">🎯 주간 공헌도컷 '+fmt(WEEKLY)+'</div><div class="card scroll"><table>'+head+body+'</table></div><div class="hint">주간 최소 공헌도컷 '+fmt(WEEKLY)+' · 빨간 숫자는 일일 컷 미달 · 월요일 오전 12시 기준</div>';
 }
 function viewRank(){
@@ -146,7 +189,7 @@ function viewRank(){
   list.sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(1,th,...list.map(x=>x[1]));
   const bars=list.map((x,r)=>'<div class="rk"><div class="n">'+(r+1)+'</div><div class="nm">'+esc(x[0])+'</div><div class="track"><div class="fill '+(th&&x[1]>=th?'ok':'')+'" style="width:'+(x[1]/mx*100)+'%"></div>'+(th?'<div class="mark" style="left:'+(th/mx*100)+'%"></div>':'')+'</div><div class="v num">'+fmt(x[1])+'</div></div>').join('');
-  return seg+'<div class="card"><div class="sum"><span>'+sub+'</span><span>순위</span></div>'+bars+(th?'<div class="hint">점선 = 최소 공헌도컷 ('+fmt(th)+') · 초록색 = 통과</div>':'')+'</div>'+
+  return seg+'<div class="card"><div class="sum"><span>'+sub+'</span><span>순위</span></div>'+bars+(th?'<div class="hint">점선 = 최소 공헌도컷 ('+fmt(th)+') · 파란색 = 통과</div>':'')+'</div>'+
     (ui.rank!='all'?dateNav(ui.rank=='week'?7:1).split('<div class="nav"><input')[0]:'');
 }
 function viewSet(){
@@ -163,12 +206,14 @@ function viewSet(){
 const activeG=ws=>{const n=Math.round((ws-wStart(parse(S.anchor)))/6048e5);return((n%2)+2)%2};
 const curG=ws=>{const v=S.wk[key(ws)];return v===0||v===1?v:activeG(ws)};
 const GEMO=['🌙','🌕'];
+const extOf=ws=>(S.ext[key(ws)]||[]).map(Number);
+const tag=(i,ws)=>i===0?'👑 ':(extOf(ws).includes(i)&&S.assign[i]!==selG(ws)?'⭐ ':'');
 const selG=ws=>ui.grp===0||ui.grp===1?ui.grp:curG(ws);
 function grpBar(){const ws=wStart(parse(ui.date)),sg=selG(ws);return '<div class="seg">'+[0,1].map(k=>'<button data-gs="'+k+'" class="'+(sg===k?'on':'')+'">'+GEMO[k]+' '+esc(S.gnames[k]||(k+1)+'조')+'</button>').join('')+'</div>'}
 function roster(ws){
   const g=selG(ws),all=members();
   if(!all.some(x=>x[1]!==0&&(S.assign[x[1]]===0||S.assign[x[1]]===1)))return all;
-  return all.filter(x=>x[1]===0||S.assign[x[1]]===g);
+  const ex=extOf(ws);return all.filter(x=>x[1]===0||S.assign[x[1]]===g||ex.includes(x[1]));
 }
 function wgBar(ws){
   const g=curG(ws),lab=[0,1].map(k=>S.gnames[k]||(k+1)+'조');
@@ -180,20 +225,20 @@ function viewGroup(){
   if(!m.length)return emptyMsg();
   const ws=wStart(parse(ui.date));
   const w=m.map(x=>({n:x[0],i:x[1],t:wSum(ws,x[1]),g:S.assign[x[1]]}));
-  const lead=w.find(x=>x.i===0),rest=w.filter(x=>x.i!==0);
+  const lead=w.find(x=>x.i===0),rest=w.filter(x=>x.i!==0),ex=extOf(ws);
   const block=(title,list,emo)=>{
     const tot=list.reduce((a,x)=>a+x.t,0),ok=list.filter(x=>x.t>=WEEKLY).length;
     list.sort((a,b)=>b.t-a.t);
     return '<div class="card"><div class="ghead">'+(emo?emo+' ':'')+esc(title)+'<small>'+list.length+'명</small></div><div class="gsum">합계 '+fmt(tot)+' · 통과 '+ok+'/'+list.length+'</div>'+
-      list.map(x=>'<div class="row"><div class="nm">'+(x.i===0?'👑 ':'')+esc(x.n)+'</div><span class="num">'+fmt(x.t)+'</span><span class="chip '+(x.t>=WEEKLY?'ok':'no')+'">'+(x.t>=WEEKLY?'통과':'미달')+'</span></div>').join('')+'</div>';
+      list.map(x=>'<div class="row"><div class="nm">'+(x.i===0?'👑 ':'')+(ex.includes(x.i)&&x.g!==selG(ws)?'⭐ ':'')+esc(x.n)+'</div><span class="num">'+fmt(x.t)+'</span><span class="chip '+(x.t>=WEEKLY?'ok':'no')+'">'+(x.t>=WEEKLY?'통과':'미달')+'</span></div>').join('')+'</div>';
   };
   const sg=selG(ws);
-  let h=dateNav(7)+(ui.owner?wgBar(ws):'');
-  const l=rest.filter(x=>x.g===sg).concat(lead?[lead]:[]);
+  let h=dateNav(7)+(ui.owner?wgBar(ws)+'<div class="card"><div class="sum"><span>⭐ 이번 주 연장 인원</span></div><div class="chips">'+rest.map(x=>'<button class="chipbtn'+(ex.includes(x.i)?' on':'')+'" data-ex="'+x.i+'">'+esc(x.n)+'</button>').join('')+'</div><div class="hint">지난주 1·2위처럼 이번 주에도 이어서 체크할 사람을 눌러요. 이번 주에는 1조와 2조 양쪽에 ⭐로 표시돼요.</div></div>':'');
+  const l=rest.filter(x=>x.g===sg||ex.includes(x.i)).concat(lead?[lead]:[]);
   if(l.length)h+=block(S.gnames[sg]||(sg+1)+'조',l,GEMO[sg]);
-  const un=rest.filter(x=>x.g!==0&&x.g!==1);
+  const un=rest.filter(x=>x.g!==0&&x.g!==1&&!ex.includes(x.i));
   if(un.length)h+=block('미배정',un,'');
-  return h+'<div class="hint">👑 협회장은 두 조 모두에 포함돼요 · 조 편성은 설정 탭에서 해요</div>';
+  return h+'<div class="hint">👑 협회장은 두 조 모두에 포함돼요 · ⭐ 연장 인원은 그 주에만 양쪽 조에 포함돼요 · 조 편성은 설정 탭에서 해요</div>';
 }
 function emptyMsg(){return '<div class="card empty">'+(ui.owner?'설정 탭에서 인원 이름을 먼저 입력해주세요.':'아직 등록된 인원이 없어요.')+'</div>'}
 function render(){
@@ -217,16 +262,20 @@ function shift(dir){
 const app=document.getElementById('app');
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.id==='addbtn'){doAdd();return}
+  ui.addMsg='';
   if(b.dataset.t){ui.tab=b.dataset.t}
   else if(b.dataset.r){ui.rank=b.dataset.r}
   else if(b.dataset.gs!==undefined){ui.grp=+b.dataset.gs}
   else if(b.dataset.wg!==undefined){if(!ui.owner)return;S.wk[key(wStart(parse(ui.date)))]=+b.dataset.wg;ui.dirty=true;ui.msg='';saveDraft()}
+  else if(b.dataset.ex!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.ex,a=extOf(ws0);const n=a.includes(i)?a.filter(x=>x!==i):a.concat(i);if(n.length)S.ext[k]=n;else delete S.ext[k];ui.dirty=true;ui.msg='';saveDraft()}
   else if(b.dataset.a=='prev')shift(-1);
   else if(b.dataset.a=='next')shift(1);
   else if(b.dataset.a=='today')ui.date=key(new Date());
   else return;
   render();
 });
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='addval'){e.preventDefault();doAdd()}});
 app.addEventListener('change',e=>{if(e.target.id=='pick'&&e.target.value){ui.date=e.target.value;render()}});
 app.addEventListener('input',e=>{
   const t=e.target;if(!ui.owner)return;
@@ -236,8 +285,8 @@ app.addEventListener('input',e=>{
     const c=document.getElementById('c'+i);const g=v>=DAILY;c.className='chip '+(g?'ok':'no');c.textContent=g?'통과':'미달';
     let ok=0,sum=0;const m=roster(wStart(parse(ui.date)));m.forEach(x=>{const y=get(ui.date,x[1]);sum+=y;if(y>=DAILY)ok++});
     document.getElementById('sm1').textContent='통과 '+ok+' / '+m.length+'명';document.getElementById('sm2').textContent='합계 '+fmt(sum);
-    ui.dirty=true;ui.msg='';bar();
-  }else if(t.dataset.n!==undefined){S.names[+t.dataset.n]=t.value;ui.dirty=true;ui.msg='';bar()}
+    ui.dirty=true;ui.msg='';saveDraft();bar();
+  }else if(t.dataset.n!==undefined){S.names[+t.dataset.n]=t.value;ui.dirty=true;ui.msg='';saveDraft();bar()}
 });
 function buildDoc(){
   const json=JSON.stringify(S).replace(/</g,'\\u003c');
@@ -247,6 +296,7 @@ const DRAFT='bm-draft';
 function saveDraft(){try{S.v=Date.now();localStorage.setItem(DRAFT,JSON.stringify(S))}catch(e){}}
 app.addEventListener('change',e=>{
   const t=e.target;if(!ui.owner)return;
+  if(t.id==='addsel'){ui.addSel=t.value;return}
   if(t.dataset.s!==undefined){S.assign[+t.dataset.s]=parseInt(t.value,10);ui.dirty=true;ui.msg='';saveDraft();bar()}
   else if(t.dataset.g!==undefined){S.gnames[+t.dataset.g]=t.value;ui.dirty=true;ui.msg='';saveDraft();render()}
   else if(t.dataset.anc!==undefined&&t.value){S.anchor=t.value;ui.dirty=true;ui.msg='';saveDraft();render()}
@@ -286,7 +336,7 @@ function normRemote(d){
   o.assign=Array.from({length:MAX},(_,i)=>{const v=d.assign&&d.assign[i];return v===0||v===1?v:-1});
   o.gnames=[(d.gnames&&d.gnames[0])||'1조',(d.gnames&&d.gnames[1])||'2조'];
   o.days={};for(const k in (d.days||{})){const a=d.days[k];o.days[k]=Array.from({length:MAX},(_,i)=>+(a&&a[i])||0)}
-  o.wk=d.wk||{};o.anchor=d.anchor||S.anchor;o.v=d.v||0;
+  o.wk=d.wk||{};o.ext={};for(const k in (d.ext||{}))o.ext[k]=Object.values(d.ext[k]||{}).map(Number);o.anchor=d.anchor||S.anchor;o.v=d.v||0;
   return o;
 }
 let lastRemote='';
