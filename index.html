@@ -84,6 +84,7 @@ th:first-child,td:first-child,#bar{background:var(--solid)}
 .addrow select{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px;font:inherit}
 .addrow .val{width:96px}
 .addrow button{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700}
+.xbtn{border:1px solid var(--line);background:var(--bg);color:var(--sub);border-radius:8px;padding:2px 7px;font:inherit;font-size:11px;margin-left:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chipbtn{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:99px;padding:6px 12px;font:inherit}
 .chipbtn.on{background:var(--pri);color:#fff;border-color:var(--pri)}
@@ -132,7 +133,7 @@ function viewDay(){
   let ok=0,sum=0;
   const rows=m.slice().sort((a,b)=>get(ui.date,b[1])-get(ui.date,a[1])).map(([n,i],r)=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
     const inp=ui.owner?'<input class="val" inputmode="numeric" data-i="'+i+'" value="'+(v||'')+'" placeholder="0">':'<span class="num">'+fmt(v)+'</span>';
-    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+tag(i,wStart(parse(ui.date)))+esc(n)+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
+    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+tag(i,wStart(parse(ui.date)))+esc(n)+(ui.owner&&tag(i,wStart(parse(ui.date)))==='⭐ '?'<button class="xbtn" data-exdel="'+i+'">⭐ 빼기</button>':'')+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
   return dateNav(1)+'<div class="cut">🎯 일일 공헌도컷 '+fmt(DAILY)+'</div>'+addBox()+'<div class="card"><div class="sum"><span id="sm1">통과 '+ok+' / '+m.length+'명</span><span id="sm2">합계 '+fmt(sum)+'</span></div>'+rows+'<div class="hint">일일 최소 공헌도컷 '+fmt(DAILY)+' · 오전 5시 리셋, 다음날 자정 기준으로 체크</div></div>';
 }
 
@@ -269,6 +270,7 @@ app.addEventListener('click',e=>{
   else if(b.dataset.r){ui.rank=b.dataset.r}
   else if(b.dataset.gs!==undefined){ui.grp=+b.dataset.gs}
   else if(b.dataset.wg!==undefined){if(!ui.owner)return;S.wk[key(wStart(parse(ui.date)))]=+b.dataset.wg;ui.dirty=true;ui.msg='';saveDraft()}
+  else if(b.dataset.exdel!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.exdel,n=extOf(ws0).filter(x=>x!==i);if(n.length)S.ext[k]=n;else delete S.ext[k];ui.dirty=true;ui.msg='';saveDraft();ui.addMsg='⭐ '+S.names[i].trim()+'님을 이번 주 연장에서 뺐어요'}
   else if(b.dataset.exadd!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.exadd,a=extOf(ws0);if(!a.includes(i))S.ext[k]=a.concat(i);ui.dirty=true;ui.msg='';saveDraft();ui.addMsg='⭐ '+S.names[i].trim()+'님을 이번 주 연장 인원으로 지정했어요'}
   else if(b.dataset.ex!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.ex,a=extOf(ws0);const n=a.includes(i)?a.filter(x=>x!==i):a.concat(i);if(n.length)S.ext[k]=n;else delete S.ext[k];ui.dirty=true;ui.msg='';saveDraft()}
   else if(b.dataset.a=='prev')shift(-1);
