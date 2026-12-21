@@ -103,6 +103,7 @@ if(!S.assign)S.assign=Array(MAX).fill(-1);
 if(!S.anchor)S.anchor='2026-12-07';
 if(!S.wk)S.wk={};
 if(!S.ext)S.ext={};
+if(!S.out)S.out={};
 S.assign=S.assign.map(g=>g===0||g===1?g:-1);
 const ui={tab:'day',date:null,rank:'week',grp:null,addSel:'',addMsg:'',addNote:null,owner:false,dirty:false,busy:false,msg:''};
 try{const s=JSON.parse(sessionStorage.getItem('bm-ui')||'{}');if(s.tab)ui.tab=s.tab;if(s.date)ui.date=s.date;if(s.rank)ui.rank=s.rank;if(s.grp===0||s.grp===1)ui.grp=s.grp}catch(e){}
@@ -133,7 +134,7 @@ function viewDay(){
   let ok=0,sum=0;
   const rows=m.slice().sort((a,b)=>get(ui.date,b[1])-get(ui.date,a[1])).map(([n,i],r)=>{const v=get(ui.date,i);sum+=v;const g=v>=DAILY;if(g)ok++;
     const inp=ui.owner?'<input class="val" inputmode="numeric" data-i="'+i+'" value="'+(v||'')+'" placeholder="0">':'<span class="num">'+fmt(v)+'</span>';
-    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+tag(i,wStart(parse(ui.date)))+esc(n)+(ui.owner&&tag(i,wStart(parse(ui.date)))==='⭐ '?'<button class="xbtn" data-exdel="'+i+'">⭐ 빼기</button>':'')+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
+    return '<div class="row"><span class="rn">'+(r+1)+'</span><div class="nm">'+tag(i,wStart(parse(ui.date)))+esc(n)+(ui.owner?'<button class="xbtn" data-rm="'+i+'">빼기</button>':'')+'</div>'+inp+'<span class="chip '+(g?'ok':'no')+'" id="c'+i+'">'+(g?'통과':'미달')+'</span></div>'}).join('');
   return dateNav(1)+'<div class="cut">🎯 일일 공헌도컷 '+fmt(DAILY)+'</div>'+addBox()+'<div class="card"><div class="sum"><span id="sm1">통과 '+ok+' / '+m.length+'명</span><span id="sm2">합계 '+fmt(sum)+'</span></div>'+rows+'<div class="hint">일일 최소 공헌도컷 '+fmt(DAILY)+' · 오전 5시 리셋, 다음날 자정 기준으로 체크</div></div>';
 }
 
@@ -149,9 +150,15 @@ function addGroups(){
 function addBox(){
   if(!ui.owner)return '';
   let opts='<option value="">닉네임 선택</option>';
+  const ots=outOf(wStart(parse(ui.date)));
   addGroups().forEach(g=>{if(!g.items.length)return;
-    opts+='<optgroup label="'+esc(g.label)+'">'+g.items.map(([n,i])=>{const v=get(ui.date,i);return '<option value="'+i+'"'+(String(ui.addSel)===String(i)?' selected':'')+'>'+g.emo+esc(n)+(v?'  ✔ '+fmt(v):'')+'</option>'}).join('')+'</optgroup>'});
-  return '<div class="card"><div class="sum"><span>➕ 공헌도 추가</span></div><div class="addrow"><select id="addsel">'+opts+'</select><input class="val" id="addval" inputmode="numeric" placeholder="공헌도"><button id="addbtn">추가</button></div><div class="hint" id="addmsg">'+esc(ui.addMsg||'닉네임 고르고 숫자 넣고 추가 → 다음 사람으로 자동 이동해요')+'</div>'+(ui.addNote!==null&&S.names[ui.addNote]?'<div style="margin-top:8px"><div class="hint" style="margin:0 0 6px">⚠️ '+esc(S.names[ui.addNote].trim())+'님은 지금 보는 조 목록에 없어서 아직 안 보여요.</div><button class="chipbtn on" data-exadd="'+ui.addNote+'">⭐ 이번 주 연장 인원으로 지정해서 이 조에도 표시</button></div>':'')+'</div>';
+    opts+='<optgroup label="'+esc(g.label)+'">'+g.items.map(([n,i])=>{const v=get(ui.date,i);return '<option value="'+i+'"'+(String(ui.addSel)===String(i)?' selected':'')+'>'+g.emo+esc(n)+(v?'  ✔ '+fmt(v):'')+(ots.includes(i)?'  (제외)':'')+'</option>'}).join('')+'</optgroup>'});
+  return '<div class="card"><div class="sum"><span>➕ 공헌도 추가</span></div><div class="addrow"><select id="addsel">'+opts+'</select><input class="val" id="addval" inputmode="numeric" placeholder="공헌도"><button id="addbtn">추가</button></div><div class="hint" id="addmsg">'+esc(ui.addMsg||'닉네임 고르고 숫자 넣고 추가 → 다음 사람으로 자동 이동해요')+'</div>'+noteHtml()+'</div>';
+}
+function noteHtml(){
+  const n=ui.addNote;if(n===null||!S.names[n])return '';
+  const nm=esc(S.names[n].trim()),isOut=outOf(wStart(parse(ui.date))).includes(n);
+  return '<div style="margin-top:8px"><div class="hint" style="margin:0 0 6px">⚠️ '+nm+'님은 '+(isOut?'이번 주 제외 상태라':'지금 보는 조 목록에 없어서')+' 아직 안 보여요.</div>'+(isOut?'<button class="chipbtn on" data-outdel="'+n+'">🚫 제외 풀고 다시 표시</button>':'<button class="chipbtn on" data-exadd="'+n+'">⭐ 이번 주 연장 인원으로 지정해서 이 조에도 표시</button>')+'</div>';
 }
 function doAdd(){
   if(!ui.owner)return;
@@ -209,11 +216,12 @@ const activeG=ws=>{const n=Math.round((ws-wStart(parse(S.anchor)))/6048e5);retur
 const curG=ws=>{const v=S.wk[key(ws)];return v===0||v===1?v:activeG(ws)};
 const GEMO=['🌙','🌕'];
 const extOf=ws=>(S.ext[key(ws)]||[]).map(Number);
+const outOf=ws=>(S.out[key(ws)]||[]).map(Number);
 const tag=(i,ws)=>i===0?'👑 ':(extOf(ws).includes(i)&&S.assign[i]!==selG(ws)?'⭐ ':'');
 const selG=ws=>ui.grp===0||ui.grp===1?ui.grp:curG(ws);
 function grpBar(){const ws=wStart(parse(ui.date)),sg=selG(ws);return '<div class="seg">'+[0,1].map(k=>'<button data-gs="'+k+'" class="'+(sg===k?'on':'')+'">'+GEMO[k]+' '+esc(S.gnames[k]||(k+1)+'조')+'</button>').join('')+'</div>'}
 function roster(ws){
-  const g=selG(ws),all=members();
+  const g=selG(ws),ot=outOf(ws),all=members().filter(x=>!ot.includes(x[1]));
   if(!all.some(x=>x[1]!==0&&(S.assign[x[1]]===0||S.assign[x[1]]===1)))return all;
   const ex=extOf(ws);return all.filter(x=>x[1]===0||S.assign[x[1]]===g||ex.includes(x[1]));
 }
@@ -227,7 +235,7 @@ function viewGroup(){
   if(!m.length)return emptyMsg();
   const ws=wStart(parse(ui.date));
   const w=m.map(x=>({n:x[0],i:x[1],t:wSum(ws,x[1]),g:S.assign[x[1]]}));
-  const lead=w.find(x=>x.i===0),rest=w.filter(x=>x.i!==0),ex=extOf(ws);
+  const lead=w.find(x=>x.i===0),rest=w.filter(x=>x.i!==0),ex=extOf(ws),ot=outOf(ws);
   const block=(title,list,emo)=>{
     const tot=list.reduce((a,x)=>a+x.t,0),ok=list.filter(x=>x.t>=WEEKLY).length;
     list.sort((a,b)=>b.t-a.t);
@@ -235,10 +243,10 @@ function viewGroup(){
       list.map(x=>'<div class="row"><div class="nm">'+(x.i===0?'👑 ':'')+(ex.includes(x.i)&&x.g!==selG(ws)?'⭐ ':'')+esc(x.n)+'</div><span class="num">'+fmt(x.t)+'</span><span class="chip '+(x.t>=WEEKLY?'ok':'no')+'">'+(x.t>=WEEKLY?'통과':'미달')+'</span></div>').join('')+'</div>';
   };
   const sg=selG(ws);
-  let h=dateNav(7)+(ui.owner?wgBar(ws)+'<div class="card"><div class="sum"><span>⭐ 이번 주 연장 인원</span></div><div class="chips">'+rest.map(x=>'<button class="chipbtn'+(ex.includes(x.i)?' on':'')+'" data-ex="'+x.i+'">'+esc(x.n)+'</button>').join('')+'</div><div class="hint">지난주 1·2위처럼 이번 주에도 이어서 체크할 사람을 눌러요. 이번 주에는 1조와 2조 양쪽에 ⭐로 표시돼요.</div></div>':'');
-  const l=rest.filter(x=>x.g===sg||ex.includes(x.i)).concat(lead?[lead]:[]);
+  let h=dateNav(7)+(ui.owner?wgBar(ws)+'<div class="card"><div class="sum"><span>⭐ 이번 주 연장 인원</span></div><div class="chips">'+rest.map(x=>'<button class="chipbtn'+(ex.includes(x.i)?' on':'')+'" data-ex="'+x.i+'">'+esc(x.n)+'</button>').join('')+'</div><div class="hint">지난주 1·2위처럼 이번 주에도 이어서 체크할 사람을 눌러요. 이번 주에는 1조와 2조 양쪽에 ⭐로 표시돼요.</div></div><div class="card"><div class="sum"><span>🚫 이번 주 제외 인원</span></div><div class="chips">'+w.map(x=>'<button class="chipbtn'+(ot.includes(x.i)?' on':'')+'" data-out="'+x.i+'">'+esc(x.n)+'</button>').join('')+'</div><div class="hint">이번 주에 쉬거나 빠지는 사람을 눌러요. 그 주 모든 탭에서 빠져요. 다시 누르면 돌아와요.</div></div>':'');
+  const l=rest.filter(x=>(x.g===sg||ex.includes(x.i))&&!ot.includes(x.i)).concat(lead&&!ot.includes(0)?[lead]:[]);
   if(l.length)h+=block(S.gnames[sg]||(sg+1)+'조',l,GEMO[sg]);
-  const un=rest.filter(x=>x.g!==0&&x.g!==1&&!ex.includes(x.i));
+  const un=rest.filter(x=>x.g!==0&&x.g!==1&&!ex.includes(x.i)&&!ot.includes(x.i));
   if(un.length)h+=block('미배정',un,'');
   return h+'<div class="hint">👑 협회장은 두 조 모두에 포함돼요 · ⭐ 연장 인원은 그 주에만 양쪽 조에 포함돼요 · 조 편성은 설정 탭에서 해요</div>';
 }
@@ -270,6 +278,12 @@ app.addEventListener('click',e=>{
   else if(b.dataset.r){ui.rank=b.dataset.r}
   else if(b.dataset.gs!==undefined){ui.grp=+b.dataset.gs}
   else if(b.dataset.wg!==undefined){if(!ui.owner)return;S.wk[key(wStart(parse(ui.date)))]=+b.dataset.wg;ui.dirty=true;ui.msg='';saveDraft()}
+  else if(b.dataset.rm!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.rm,e0=extOf(ws0);
+    if(e0.includes(i)&&S.assign[i]!==selG(ws0)){const n=e0.filter(x=>x!==i);if(n.length)S.ext[k]=n;else delete S.ext[k];ui.addMsg='⭐ '+S.names[i].trim()+'님을 이번 주 연장에서 뺐어요'}
+    else{const a=outOf(ws0);if(!a.includes(i))S.out[k]=a.concat(i);ui.addMsg='🚫 '+S.names[i].trim()+'님을 이번 주에서 뺐어요 (조 탭에서 되돌릴 수 있어요)'}
+    ui.dirty=true;ui.msg='';saveDraft()}
+  else if(b.dataset.out!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.out,a=outOf(ws0);const n=a.includes(i)?a.filter(x=>x!==i):a.concat(i);if(n.length)S.out[k]=n;else delete S.out[k];ui.dirty=true;ui.msg='';saveDraft()}
+  else if(b.dataset.outdel!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.outdel,n=outOf(ws0).filter(x=>x!==i);if(n.length)S.out[k]=n;else delete S.out[k];ui.dirty=true;ui.msg='';saveDraft();ui.addMsg='✔ '+S.names[i].trim()+'님을 다시 표시해요'}
   else if(b.dataset.exdel!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.exdel,n=extOf(ws0).filter(x=>x!==i);if(n.length)S.ext[k]=n;else delete S.ext[k];ui.dirty=true;ui.msg='';saveDraft();ui.addMsg='⭐ '+S.names[i].trim()+'님을 이번 주 연장에서 뺐어요'}
   else if(b.dataset.exadd!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.exadd,a=extOf(ws0);if(!a.includes(i))S.ext[k]=a.concat(i);ui.dirty=true;ui.msg='';saveDraft();ui.addMsg='⭐ '+S.names[i].trim()+'님을 이번 주 연장 인원으로 지정했어요'}
   else if(b.dataset.ex!==undefined){if(!ui.owner)return;const ws0=wStart(parse(ui.date)),k=key(ws0),i=+b.dataset.ex,a=extOf(ws0);const n=a.includes(i)?a.filter(x=>x!==i):a.concat(i);if(n.length)S.ext[k]=n;else delete S.ext[k];ui.dirty=true;ui.msg='';saveDraft()}
@@ -340,7 +354,8 @@ function normRemote(d){
   o.assign=Array.from({length:MAX},(_,i)=>{const v=d.assign&&d.assign[i];return v===0||v===1?v:-1});
   o.gnames=[(d.gnames&&d.gnames[0])||'1조',(d.gnames&&d.gnames[1])||'2조'];
   o.days={};for(const k in (d.days||{})){const a=d.days[k];o.days[k]=Array.from({length:MAX},(_,i)=>+(a&&a[i])||0)}
-  o.wk=d.wk||{};o.ext={};for(const k in (d.ext||{}))o.ext[k]=Object.values(d.ext[k]||{}).map(Number);o.anchor=d.anchor||S.anchor;o.v=d.v||0;
+  o.wk=d.wk||{};o.ext={};for(const k in (d.ext||{}))o.ext[k]=Object.values(d.ext[k]||{}).map(Number);
+  o.out={};for(const k in (d.out||{}))o.out[k]=Object.values(d.out[k]||{}).map(Number);o.anchor=d.anchor||S.anchor;o.v=d.v||0;
   return o;
 }
 let lastRemote='';
